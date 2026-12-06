@@ -1,0 +1,23 @@
+# dependencies
+node_modules/
+
+# secrets: never commit these
+.env
+.env.*
+!.env.example
+
+# generated code and runtime files
+backend/generated/
+backend/uploads/
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+
+# local database dumps (do NOT ignore *.sql: Prisma migrations are .sql files)
+*_dump.sql
+*.dump
+
+# logs and system files
+*.log
+.DS_Store
+Thumbs.db
