@@ -47,6 +47,8 @@ model User {
   updatedAt    DateTime @updatedAt
   aiUsage AiUsage[]
     scheduleItems ScheduleItem[]
+      gpaSemesters  GpaSemester[]
+  academicTasks AcademicTask[]
   documents         Document[]
   attempts          Attempt[]
   refreshTokens     RefreshToken[]
@@ -227,4 +229,54 @@ model ScheduleItem {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, date])
+}
+model GpaSemester {
+  id        String   @id @default(uuid())
+  userId    String
+  name      String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courses GpaCourse[]
+
+  @@index([userId, sortOrder])
+}
+
+model GpaCourse {
+  id         String  @id @default(uuid())
+  semesterId String
+  name       String
+  credits    Float
+  grade      String? // letter grade; null = not graded yet
+  position   Int     @default(0)
+
+  semester GpaSemester @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+
+  @@index([semesterId])
+}
+
+enum TaskType {
+  ASSIGNMENT
+  EXAM
+}
+
+model AcademicTask {
+  id           String    @id @default(uuid())
+  userId       String
+  type         TaskType  @default(ASSIGNMENT)
+  title        String
+  course       String?
+  note         String?
+  dueDate      String // "2026-12-12"
+  dueTime      String // "17:00"
+  remindBefore Int[]     @default([]) // minutes before the due time, e.g. [1440, 60]
+  completedAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, dueDate])
 }
