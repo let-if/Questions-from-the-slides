@@ -195,8 +195,10 @@ const toPublic = (d) => ({
   status: d.status,
   errorMessage: d.errorMessage,
   summary: d.summary,
-  slideCount: d.slideCount,
+    slideCount: d.slideCount,
+  takeaways: d.takeaways,
   createdAt: d.createdAt,
+    
   counts: d._count ? { quizzes: d._count.quizzes, flashcards: d._count.flashcards } : undefined,
 });
 
@@ -263,7 +265,8 @@ export async function getDocumentChunks(userId, id) {
   const items = await prisma.documentChunk.findMany({
     where: { documentId: id },
     orderBy: { slideNumber: "asc" },
-    select: { slideNumber: true, text: true },
+    // select: { slideNumber: true, text: true },
+        select: { slideNumber: true, text: true, title: true, points: true },
   });
   return { items };
 }

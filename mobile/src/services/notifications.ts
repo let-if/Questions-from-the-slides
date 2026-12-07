@@ -4,7 +4,7 @@ import type { ScheduleItem } from "../types/schedule";
 import { formatTime12, reminderDate, type Translate } from "../utils/schedule";
 
 const CHANNEL_ID = "schedule";
-const MAX_SCHEDULED = 60; // iOS keeps at most 64 pending local notifications
+const MAX_SCHEDULED = 30; // iOS keeps at most 64 pending local notifications
 const ACCENT = "#4F46E5";
 
 // show reminders even while the app is open

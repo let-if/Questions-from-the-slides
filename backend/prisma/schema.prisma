@@ -87,6 +87,7 @@ model Document {
 
   user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   chunks     DocumentChunk[]
+    takeaways String[] @default([])
   quizzes    Quiz[]
   flashcards Flashcard[]
 
@@ -100,7 +101,8 @@ model DocumentChunk {
   text        String
 
   document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
-
+  title  String?
+  points String[] @default([])
   @@index([documentId, slideNumber])
 }
 

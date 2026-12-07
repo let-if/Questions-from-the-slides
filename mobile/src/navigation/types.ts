@@ -11,6 +11,12 @@
 //   Settings: undefined;
 // };
 
+// export type HomeStackParamList = {
+//   HomeMain: undefined;
+//   Schedule: { date?: string; highlightId?: string } | undefined;
+//   ScheduleEdit: { date?: string; itemId?: string } | undefined;
+// };
+
 // export type DocumentStackParamList = {
 //   LibraryList: undefined;
 //   Upload: undefined;
@@ -36,6 +42,11 @@ export type HomeStackParamList = {
   HomeMain: undefined;
   Schedule: { date?: string; highlightId?: string } | undefined;
   ScheduleEdit: { date?: string; itemId?: string } | undefined;
+  Tasks: { highlightId?: string } | undefined;
+  TaskEdit: { taskId?: string; date?: string } | undefined;
+  Gpa: undefined;
+  GpaSemester: { semesterId?: string } | undefined;
+  GpaPlanner: undefined;
 };
 
 export type DocumentStackParamList = {
