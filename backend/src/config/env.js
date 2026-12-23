@@ -1,61 +1,3 @@
-// // import "dotenv/config";
-
-// // const required = ["DATABASE_URL", "JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET"];
-// // for (const key of required) {
-// //   if (!process.env[key]) throw new Error(`Missing required env variable: ${key}`);
-// // }
-
-// // export const env = {
-// //   port: Number(process.env.PORT) || 5000,
-// //   nodeEnv: process.env.NODE_ENV || "development",
-// //   jwt: {
-// //     accessSecret: process.env.JWT_ACCESS_SECRET,
-// //     refreshSecret: process.env.JWT_REFRESH_SECRET,
-// //     accessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN || "15m",
-// //     refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || "30d",
-// //   },
-// //     ai: {
-// //     provider: (process.env.AI_PROVIDER || "gemini").toLowerCase(),
-// //     apiKey: process.env.AI_API_KEY || "",
-// //     model:
-// //       process.env.AI_MODEL ||
-// //       ((process.env.AI_PROVIDER || "gemini").toLowerCase() === "claude"
-// //         ? "claude-haiku-5-5"
-// //         : "gemini-2.5-flash"),
-// //     dailyLimit: Number(process.env.AI_DAILY_LIMIT) || 5,
-// //     minIntervalMs: Number(process.env.AI_MIN_INTERVAL_MS) || 0,
-// //     quotaTzOffsetHours: Number(process.env.QUOTA_TZ_OFFSET_HOURS ?? 3),
-// //     maxOutputTokens: Number(process.env.AI_MAX_OUTPUT_TOKENS) || 8192,
-// //   },
-// // };
-// import "dotenv/config";
-
-// const required = ["DATABASE_URL", "JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET"];
-// for (const key of required) {
-//   if (!process.env[key]) throw new Error(`Missing required env variable: ${key}`);
-// }
-
-// const aiProvider = (process.env.AI_PROVIDER || "gemini").toLowerCase();
-
-// export const env = {
-//   port: Number(process.env.PORT) || 5000,
-//   nodeEnv: process.env.NODE_ENV || "development",
-//   jwt: {
-//     accessSecret: process.env.JWT_ACCESS_SECRET,
-//     refreshSecret: process.env.JWT_REFRESH_SECRET,
-//     accessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN || "15m",
-//     refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || "30d",
-//   },
-//   ai: {
-//     provider: aiProvider,
-//     apiKey: process.env.AI_API_KEY || "",
-// model: process.env.AI_MODEL || (aiProvider === "claude" ? "claude-haiku-5-5" : "gemini-3.5-flash-lite"),
-//     dailyLimit: Number(process.env.AI_DAILY_LIMIT) || 5,
-//     minIntervalMs: Number(process.env.AI_MIN_INTERVAL_MS) || 0,
-//     quotaTzOffsetHours: Number(process.env.QUOTA_TZ_OFFSET_HOURS ?? 3),
-//     maxOutputTokens: Number(process.env.AI_MAX_OUTPUT_TOKENS) || 8192,
-//   },
-// };
 import "dotenv/config";
 
 const required = ["DATABASE_URL", "JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET"];
@@ -89,7 +31,7 @@ export const env = {
   trustProxy: Number(process.env.TRUST_PROXY ?? (isProduction ? 1 : 0)),
   // escape hatch to test production mode locally without HTTPS
   allowHttp: process.env.ALLOW_HTTP === "true",
-  // browser origins allowed in production (the mobile app does not need this)
+  // browser origins allowed in production (the mobile app does not need this; the admin panel does)
   corsOrigins: (process.env.CORS_ORIGINS || "")
     .split(",")
     .map((s) => s.trim())
@@ -106,8 +48,20 @@ export const env = {
     model:
       process.env.AI_MODEL || (aiProvider === "claude" ? "claude-haiku-5-5" : "gemini-3.5-flash-lite"),
     dailyLimit: Number(process.env.AI_DAILY_LIMIT) || 5,
+    // subscribers get a much higher daily limit (it still protects the AI budget)
+    dailyLimitPro: Number(process.env.AI_DAILY_LIMIT_PRO) || 30,
     minIntervalMs: Number(process.env.AI_MIN_INTERVAL_MS) || 0,
     quotaTzOffsetHours: Number(process.env.QUOTA_TZ_OFFSET_HOURS ?? 3),
     maxOutputTokens: Number(process.env.AI_MAX_OUTPUT_TOKENS) || 8192,
+  },
+  billing: {
+    freeUploads: Number(process.env.FREE_UPLOADS ?? 1),
+    priceMonthly: Number(process.env.PRICE_MONTHLY) || 300,
+    priceYearly: Number(process.env.PRICE_YEARLY) || 2400,
+    maxScreenshotBytes: Number(process.env.MAX_SCREENSHOT_BYTES) || 1_500_000,
+    // where subscribers send the money (kept in the environment, not in the repository)
+    accountName: process.env.PAY_ACCOUNT_NAME || "",
+    cbeAccount: process.env.PAY_CBE_ACCOUNT || "",
+    telebirrNumber: process.env.PAY_TELEBIRR_NUMBER || "",
   },
 };

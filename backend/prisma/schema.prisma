@@ -7,14 +7,248 @@ datasource db {
   provider = "postgresql"
 }
 
-// ---------- ENUMS ----------
+model User {
+  id                String              @id @default(uuid())
+  name              String
+  email             String              @unique
+  passwordHash      String
+  university        String?
+  department        String?
+  language          Language            @default(EN)
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  academicTasks     AcademicTask[]
+  aiUsage           AiUsage[]
+  attempts          Attempt[]
+  documents         Document[]
+  flashcardProgress FlashcardProgress[]
+  gpaSemesters      GpaSemester[]
+  refreshTokens     RefreshToken[]
+  scheduleItems     ScheduleItem[]
+   isAdmin     Boolean      @default(false)
+  uploadCount Int          @default(0)
+  proUntil    DateTime?
+  proPlan     PaymentPlan?
+  blockedAt   DateTime?
+     blockReason String?
+  payments    Payment[]
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Document {
+  id           String          @id @default(uuid())
+  userId       String
+  title        String
+  originalName String
+  fileUrl      String
+  mimeType     String
+  fileSize     Int
+  language     Language        @default(EN)
+  status       DocumentStatus  @default(UPLOADED)
+  errorMessage String?
+  summary      String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  slideCount   Int?
+  takeaways    String[]        @default([])
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chunks       DocumentChunk[]
+  flashcards   Flashcard[]
+  quizzes      Quiz[]
+
+  @@index([userId, createdAt])
+}
+
+model DocumentChunk {
+  id          String   @id @default(uuid())
+  documentId  String
+  slideNumber Int
+  text        String
+  points      String[] @default([])
+  title       String?
+  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, slideNumber])
+}
+
+model Quiz {
+  id         String     @id @default(uuid())
+  documentId String
+  title      String
+  difficulty Difficulty @default(MEDIUM)
+  createdAt  DateTime   @default(now())
+  attempts   Attempt[]
+  questions  Question[]
+  document   Document   @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+}
+
+model Question {
+  id             String          @id @default(uuid())
+  quizId         String
+  text           String
+  type           QuestionType    @default(MULTIPLE_CHOICE)
+  explanation    String?
+  slideNumber    Int?
+  order          Int             @default(0)
+  attemptAnswers AttemptAnswer[]
+  options        Option[]
+  quiz           Quiz            @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@index([quizId])
+}
+
+model Option {
+  id             String          @id @default(uuid())
+  questionId     String
+  text           String
+  isCorrect      Boolean         @default(false)
+  attemptAnswers AttemptAnswer[]
+  question       Question        @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+}
+
+model Attempt {
+  id             String          @id @default(uuid())
+  userId         String
+  quizId         String
+  score          Int             @default(0)
+  totalQuestions Int
+  createdAt      DateTime        @default(now())
+  quiz           Quiz            @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answers        AttemptAnswer[]
+
+  @@index([userId, createdAt])
+  @@index([quizId])
+}
+
+model AttemptAnswer {
+  id               String   @id @default(uuid())
+  attemptId        String
+  questionId       String
+  selectedOptionId String?
+  isCorrect        Boolean  @default(false)
+  attempt          Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question         Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  selectedOption   Option?  @relation(fields: [selectedOptionId], references: [id])
+
+  @@index([attemptId])
+}
+
+model Flashcard {
+  id         String              @id @default(uuid())
+  documentId String
+  front      String
+  back       String
+  createdAt  DateTime            @default(now())
+  document   Document            @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  progress   FlashcardProgress[]
+
+  @@index([documentId])
+}
+
+model FlashcardProgress {
+  id          String    @id @default(uuid())
+  userId      String
+  flashcardId String
+  known       Boolean   @default(false)
+  reviewedAt  DateTime  @default(now())
+  flashcard   Flashcard @relation(fields: [flashcardId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, flashcardId])
+}
+
+model AiUsage {
+  id         String   @id @default(uuid())
+  userId     String
+  documentId String?
+  calls      Int      @default(0)
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model ScheduleItem {
+  id           String   @id @default(uuid())
+  userId       String
+  title        String
+  note         String?
+  date         String
+  time         String
+  remindBefore Int      @default(30)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+}
+
+model GpaSemester {
+  id        String      @id @default(uuid())
+  userId    String
+  name      String
+  sortOrder Int         @default(0)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  courses   GpaCourse[]
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, sortOrder])
+}
+
+model GpaCourse {
+  id         String      @id @default(uuid())
+  semesterId String
+  name       String
+  credits    Float
+  grade      String?
+  position   Int         @default(0)
+  semester   GpaSemester @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+
+  @@index([semesterId])
+}
+
+model AcademicTask {
+  id           String    @id @default(uuid())
+  userId       String
+  type         TaskType  @default(ASSIGNMENT)
+  title        String
+  course       String?
+  note         String?
+  dueDate      String
+  dueTime      String
+  remindBefore Int[]     @default([])
+  completedAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, dueDate])
+}
+
 enum DocumentStatus {
   UPLOADED
   PARSING
-  PARSED
   GENERATING
   DONE
   FAILED
+  PARSED
 }
 
 enum QuestionType {
@@ -34,251 +268,56 @@ enum Language {
   OM
 }
 
-// ---------- AUTH / USER ----------
-model User {
-  id           String   @id @default(uuid())
-  name         String
-  email        String   @unique
-  passwordHash String
-  university   String?
-  department   String?
-  language     Language @default(EN)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  aiUsage AiUsage[]
-    scheduleItems ScheduleItem[]
-      gpaSemesters  GpaSemester[]
-  academicTasks AcademicTask[]
-  documents         Document[]
-  attempts          Attempt[]
-  refreshTokens     RefreshToken[]
-  flashcardProgress FlashcardProgress[]
-}
-
-model RefreshToken {
-  id        String   @id @default(uuid())
-  tokenHash String   @unique
-  userId    String
-  expiresAt DateTime
-  revoked   Boolean  @default(false)
-  createdAt DateTime @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-}
-
-// ---------- DOCUMENTS ----------
-model Document {
-  id           String         @id @default(uuid())
-  userId       String
-  title        String
-  originalName String
-  fileUrl      String
-  mimeType     String
-  fileSize     Int
-  slideCount   Int?
-  language     Language       @default(EN)
-  status       DocumentStatus @default(UPLOADED)
-  errorMessage String?
-  summary      String?
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
-
-  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  chunks     DocumentChunk[]
-    takeaways String[] @default([])
-  quizzes    Quiz[]
-  flashcards Flashcard[]
-
-  @@index([userId, createdAt])
-}
-
-model DocumentChunk {
-  id          String @id @default(uuid())
-  documentId  String
-  slideNumber Int
-  text        String
-
-  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
-  title  String?
-  points String[] @default([])
-  @@index([documentId, slideNumber])
-}
-
-// ---------- QUIZZES ----------
-model Quiz {
-  id         String     @id @default(uuid())
-  documentId String
-  title      String
-  difficulty Difficulty @default(MEDIUM)
-  createdAt  DateTime   @default(now())
-
-  document  Document   @relation(fields: [documentId], references: [id], onDelete: Cascade)
-  questions Question[]
-  attempts  Attempt[]
-
-  @@index([documentId])
-}
-
-model Question {
-  id          String       @id @default(uuid())
-  quizId      String
-  text        String
-  type        QuestionType @default(MULTIPLE_CHOICE)
-  explanation String?
-  slideNumber Int?
-  order       Int          @default(0)
-
-  quiz           Quiz            @relation(fields: [quizId], references: [id], onDelete: Cascade)
-  options        Option[]
-  attemptAnswers AttemptAnswer[]
-
-  @@index([quizId])
-}
-
-model Option {
-  id         String  @id @default(uuid())
-  questionId String
-  text       String
-  isCorrect  Boolean @default(false)
-
-  question       Question        @relation(fields: [questionId], references: [id], onDelete: Cascade)
-  attemptAnswers AttemptAnswer[]
-
-  @@index([questionId])
-}
-
-// ---------- ATTEMPTS ----------
-model Attempt {
-  id             String   @id @default(uuid())
-  userId         String
-  quizId         String
-  score          Int      @default(0)
-  totalQuestions Int
-  createdAt      DateTime @default(now())
-
-  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  quiz    Quiz            @relation(fields: [quizId], references: [id], onDelete: Cascade)
-  answers AttemptAnswer[]
-
-  @@index([userId, createdAt])
-  @@index([quizId])
-}
-
-model AttemptAnswer {
-  id               String  @id @default(uuid())
-  attemptId        String
-  questionId       String
-  selectedOptionId String?
-  isCorrect        Boolean @default(false)
-
-  attempt        Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
-  question       Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
-  selectedOption Option?  @relation(fields: [selectedOptionId], references: [id], onDelete: SetNull)
-
-  @@index([attemptId])
-}
-
-// ---------- FLASHCARDS ----------
-model Flashcard {
-  id         String   @id @default(uuid())
-  documentId String
-  front      String
-  back       String
-  createdAt  DateTime @default(now())
-
-  document Document            @relation(fields: [documentId], references: [id], onDelete: Cascade)
-  progress FlashcardProgress[]
-
-  @@index([documentId])
-}
-
-model FlashcardProgress {
-  id          String   @id @default(uuid())
-  userId      String
-  flashcardId String
-  known       Boolean  @default(false)
-  reviewedAt  DateTime @default(now())
-
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  flashcard Flashcard @relation(fields: [flashcardId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, flashcardId])
-}
-model AiUsage {
-  id         String   @id @default(uuid())
-  userId     String
-  documentId String?
-  calls      Int      @default(0)
-  createdAt  DateTime @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, createdAt])
-}
-model ScheduleItem {
-  id           String   @id @default(uuid())
-  userId       String
-  title        String
-  note         String?
-  date         String   // the user's local day, like "2026-12-05"
-  time         String   // 24h time, like "14:30"
-  remindBefore Int      @default(30) // minutes before the event; 0 = at the time
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, date])
-}
-model GpaSemester {
-  id        String   @id @default(uuid())
-  userId    String
-  name      String
-  sortOrder Int      @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  courses GpaCourse[]
-
-  @@index([userId, sortOrder])
-}
-
-model GpaCourse {
-  id         String  @id @default(uuid())
-  semesterId String
-  name       String
-  credits    Float
-  grade      String? // letter grade; null = not graded yet
-  position   Int     @default(0)
-
-  semester GpaSemester @relation(fields: [semesterId], references: [id], onDelete: Cascade)
-
-  @@index([semesterId])
-}
-
 enum TaskType {
   ASSIGNMENT
   EXAM
 }
 
-model AcademicTask {
-  id           String    @id @default(uuid())
+enum PaymentPlan {
+  MONTHLY
+  YEARLY
+}
+
+enum PaymentMethod {
+  CBE
+  TELEBIRR
+}
+
+enum PaymentStatus {
+  ACTIVE
+  REVOKED
+}
+
+model Payment {
+  id           String        @id @default(uuid())
   userId       String
-  type         TaskType  @default(ASSIGNMENT)
-  title        String
-  course       String?
+  plan         PaymentPlan
+  method       PaymentMethod
+  amount       Int
+  reference    String        @unique
+  link         String?
   note         String?
-  dueDate      String // "2026-12-12"
-  dueTime      String // "17:00"
-  remindBefore Int[]     @default([]) // minutes before the due time, e.g. [1440, 60]
-  completedAt  DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  status       PaymentStatus @default(ACTIVE)
+  endsAt       DateTime
+  reviewedAt   DateTime?
+  revokedAt    DateTime?
+  revokeReason String?
+  createdAt    DateTime      @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  screenshot PaymentScreenshot?
 
-  @@index([userId, dueDate])
+  @@index([userId, createdAt])
+  @@index([status, reviewedAt])
+}
+
+model PaymentScreenshot {
+  id        String   @id @default(uuid())
+  paymentId String   @unique
+  mimeType  String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
 }

@@ -1,5 +1,6 @@
 import { prisma } from "../config/prisma.js";
 import { env } from "../config/env.js";
+import { getAccess } from "./billing.service.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -10,8 +11,12 @@ export function startOfQuotaDay(now = Date.now()) {
 
 export async function getQuota(userId) {
   const since = startOfQuotaDay();
-  const used = await prisma.aiUsage.count({ where: { userId, createdAt: { gte: since } } });
-  const limit = env.ai.dailyLimit;
+  const [used, access] = await Promise.all([
+    prisma.aiUsage.count({ where: { userId, createdAt: { gte: since } } }),
+    getAccess(userId),
+  ]);
+  // subscribers get a much higher daily AI limit
+  const limit = access.isPro ? env.ai.dailyLimitPro : env.ai.dailyLimit;
   return {
     limit,
     used,
